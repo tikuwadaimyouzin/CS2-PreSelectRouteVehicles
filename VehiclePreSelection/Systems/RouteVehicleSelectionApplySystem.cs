@@ -154,7 +154,7 @@ namespace VehiclePreSelection
                 }
             }
 
-            var colorUpdated = EntityManager.CreateEntity(m_ColorUpdateArchetype);
+            var colorUpdated = EntityManager.CreateEntity(archetype: m_ColorUpdateArchetype);
             EntityManager.SetComponentData(colorUpdated, new ColorUpdated(routeEntity));
             Mod.LogDiagnostic(
                 $"[VehiclePreSelection] Applied random route color. RouteEntity={routeEntity.Index}; Key={colorKey}; Color=rgba({selectedColor.r},{selectedColor.g},{selectedColor.b},{selectedColor.a}); VehicleUpdates={vehicleColorUpdates}");

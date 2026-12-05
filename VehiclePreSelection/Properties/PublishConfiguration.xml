@@ -26,7 +26,7 @@ Choose route vehicles before the line is created and keep route colors predictab
 	<!--Version of the mod-->
 	<ModVersion Value="0.2.4" />
 	<!--Recommended version of the base game to use the mod-->
-	<GameVersion Value="1.6.*" />
+	<GameVersion Value="1.7.*" />
 	<!--Dependency for the mod, can be set multiple times-->
 	<!--Required DLC, can be set multiple times. Supported values are "Landmark Buildings", "San Fransisco Set", "Beach Properties", "Urban Promenades", "Modern Architecture"-->
 	<!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
