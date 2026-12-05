@@ -54,6 +54,20 @@ namespace VehiclePreSelection
             IReadOnlyList<Entity> secondaryPrefabs,
             bool includeSecondary)
         {
+            int expectedLength = primaryPrefabs.Count + (includeSecondary ? secondaryPrefabs.Count : 0);
+
+            // WriteSelections produces this order. The common per-frame check is
+            // linear and allocates nothing; retain multiset semantics for buffers
+            // reordered by the game's own selector.
+            bool orderedMatch = buffer.Length == expectedLength;
+            for (int i = 0; i < primaryPrefabs.Count && orderedMatch; i++)
+                orderedMatch = buffer[i].m_PrimaryPrefab == primaryPrefabs[i]
+                    && buffer[i].m_SecondaryPrefab == Entity.Null;
+            for (int i = 0; includeSecondary && i < secondaryPrefabs.Count && orderedMatch; i++)
+                orderedMatch = buffer[primaryPrefabs.Count + i].m_PrimaryPrefab == Entity.Null
+                    && buffer[primaryPrefabs.Count + i].m_SecondaryPrefab == secondaryPrefabs[i];
+            if (orderedMatch) return true;
+
             var primaryCount = 0;
             var secondaryCount = 0;
 
@@ -62,7 +76,8 @@ namespace VehiclePreSelection
                 var vehicleModel = buffer[i];
                 if (vehicleModel.m_PrimaryPrefab != Entity.Null)
                 {
-                    if (!Contains(primaryPrefabs, vehicleModel.m_PrimaryPrefab))
+                    if (Count(primaryPrefabs, vehicleModel.m_PrimaryPrefab)
+                        != Count(buffer, vehicleModel.m_PrimaryPrefab, true))
                     {
                         return false;
                     }
@@ -72,7 +87,8 @@ namespace VehiclePreSelection
 
                 if (vehicleModel.m_SecondaryPrefab != Entity.Null)
                 {
-                    if (!includeSecondary || !Contains(secondaryPrefabs, vehicleModel.m_SecondaryPrefab))
+                    if (!includeSecondary || Count(secondaryPrefabs, vehicleModel.m_SecondaryPrefab)
+                        != Count(buffer, vehicleModel.m_SecondaryPrefab, false))
                     {
                         return false;
                     }
@@ -85,17 +101,26 @@ namespace VehiclePreSelection
                 && (!includeSecondary || secondaryCount == secondaryPrefabs.Count);
         }
 
-        private static bool Contains(IReadOnlyList<Entity> list, Entity entity)
+        private static int Count(IReadOnlyList<Entity> list, Entity entity)
         {
+            int count = 0;
             for (var i = 0; i < list.Count; i++)
             {
                 if (list[i] == entity)
                 {
-                    return true;
+                    count++;
                 }
             }
 
-            return false;
+            return count;
+        }
+
+        private static int Count(DynamicBuffer<VehicleModel> buffer, Entity entity, bool primary)
+        {
+            int count = 0;
+            for (int i = 0; i < buffer.Length; i++)
+                if ((primary ? buffer[i].m_PrimaryPrefab : buffer[i].m_SecondaryPrefab) == entity) count++;
+            return count;
         }
     }
 }
