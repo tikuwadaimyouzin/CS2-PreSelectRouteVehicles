@@ -47,13 +47,24 @@ namespace VehiclePreSelection
 
         internal static string PathValue => s_Path;
 
+        private static PersistedSelectionFile s_CachedFile;
+        private static System.DateTime s_LastWriteTimeUtc;
+        private static long s_Length;
+
         internal static PersistedSelectionFile Load()
         {
             try
             {
-                if (!File.Exists(s_Path))
+                var info = new FileInfo(s_Path);
+                if (!info.Exists)
                 {
+                    s_CachedFile = null;
                     return new PersistedSelectionFile();
+                }
+
+                if (s_CachedFile != null && info.LastWriteTimeUtc == s_LastWriteTimeUtc && info.Length == s_Length)
+                {
+                    return s_CachedFile;
                 }
 
                 var json = File.ReadAllText(s_Path);
@@ -67,6 +78,9 @@ namespace VehiclePreSelection
                 var file = serializer.ReadObject(stream) as PersistedSelectionFile ?? new PersistedSelectionFile();
                 file.routes ??= new List<PersistedRouteSelection>();
                 file.colors ??= new List<PersistedColorPreference>();
+                s_CachedFile = file;
+                s_LastWriteTimeUtc = info.LastWriteTimeUtc;
+                s_Length = info.Length;
                 return file;
             }
             catch (System.Exception ex)
@@ -89,7 +103,25 @@ namespace VehiclePreSelection
             using var stream = new MemoryStream();
             var serializer = new DataContractJsonSerializer(typeof(PersistedSelectionFile));
             serializer.WriteObject(stream, file);
-            File.WriteAllText(s_Path, Encoding.UTF8.GetString(stream.ToArray()));
+            // Commit on the same volume so a failed write cannot truncate the
+            // player's existing preferences. No backup file is retained.
+            var temporary = s_Path + "." + System.Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllBytes(temporary, stream.ToArray());
+                if (File.Exists(s_Path))
+                    File.Replace(temporary, s_Path, null);
+                else
+                    File.Move(temporary, s_Path);
+                var info = new FileInfo(s_Path);
+                s_CachedFile = file;
+                s_LastWriteTimeUtc = info.LastWriteTimeUtc;
+                s_Length = info.Length;
+            }
+            finally
+            {
+                if (File.Exists(temporary)) File.Delete(temporary);
+            }
         }
 
         internal static PersistedRouteSelection Find(PersistedSelectionFile file, string routeKey)
